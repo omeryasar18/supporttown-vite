@@ -28,7 +28,11 @@ Set these environment variables on the API server (never expose the API key in f
 | `APP_URL` | `https://your-site.example` |
 
 Verify your sending domain in Resend before using a custom sender address. For local development, `APP_URL` can be `http://localhost:5173`.
+Put these in a `.env` file in the project folder (it is git-ignored); the server reads it on start.
 Unverified accounts cannot create sessions; their verification links expire after 24 hours. Demo accounts are pre-verified.
+
+**Without Resend settings**, `npm run dev` skips email verification: a new account is verified and logged in right away,
+so sign-up can be tried locally. `npm start` (production) always requires the email settings.
 
 | Command | What it does |
 |---|---|
