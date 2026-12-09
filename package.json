@@ -1,0 +1,24 @@
+{
+  "name": "supporttown",
+  "private": true,
+  "version": "2.0.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "scripts": {
+    "dev": "node dev.js",
+    "build": "vite build",
+    "start": "node server/index.js",
+    "db:reset": "node -e \"require('fs').rmSync('server/data', { recursive: true, force: true }); console.log('Database deleted. It will be recreated with demo data on next start.')\""
+  },
+  "dependencies": {
+    "leaflet": "^1.9.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.3.4",
+    "vite": "^5.4.11"
+  }
+}

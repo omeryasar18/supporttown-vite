@@ -1,0 +1,53 @@
+import { HttpError } from "./lib/http.js";
+
+export function assertEmailConfigured() {
+  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.APP_URL) {
+    throw new HttpError(503, "Email verification is not configured. Please contact support.");
+  }
+  try {
+    const appUrl = new URL(process.env.APP_URL);
+    if (appUrl.protocol !== "https:" && appUrl.hostname !== "localhost") throw new Error();
+  } catch {
+    throw new HttpError(503, "Email verification is not configured. Please contact support.");
+  }
+}
+
+export async function sendVerificationEmail({ email, name, token }) {
+  assertEmailConfigured();
+  const appUrl = new URL(process.env.APP_URL);
+  const verificationUrl = new URL(`/#/verify/${encodeURIComponent(token)}`, appUrl);
+  let response;
+  try {
+    response = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: {
+        Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
+        "Content-Type": "application/json",
+      },
+      signal: AbortSignal.timeout(10000),
+      body: JSON.stringify({
+        from: process.env.EMAIL_FROM,
+        to: [email],
+        subject: "Verify your supportTown email",
+        text: `Hi ${name},\n\nVerify your email address to activate your supportTown account:\n${verificationUrl}\n\nThis link expires in 24 hours. If you did not create an account, you can ignore this email.`,
+        html: `<p>Hi ${escapeHtml(name)},</p><p>Verify your email address to activate your supportTown account.</p><p><a href="${escapeHtml(verificationUrl.href)}">Verify my email</a></p><p>This link expires in 24 hours. If you did not create an account, you can ignore this email.</p>`,
+      }),
+    });
+  } catch {
+    throw new HttpError(502, "We couldn't send the verification email. Please try again.");
+  }
+
+  if (!response.ok) {
+    throw new HttpError(502, "We couldn't send the verification email. Please try again.");
+  }
+}
+
+function escapeHtml(value) {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]);
+}
