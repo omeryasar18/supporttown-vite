@@ -1,16 +1,24 @@
 import { HttpError } from "./lib/http.js";
 
-export function assertEmailConfigured() {
-  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.APP_URL) {
-    throw new HttpError(503, "Email verification is not configured. Please contact support.");
-  }
+export function isEmailConfigured() {
+  if (!process.env.RESEND_API_KEY || !process.env.EMAIL_FROM || !process.env.APP_URL) return false;
   try {
     const appUrl = new URL(process.env.APP_URL);
-    if (appUrl.protocol !== "https:" && appUrl.hostname !== "localhost") throw new Error();
+    return appUrl.protocol === "https:" || appUrl.hostname === "localhost";
   } catch {
+    return false;
+  }
+}
+
+export function assertEmailConfigured() {
+  if (!isEmailConfigured()) {
     throw new HttpError(503, "Email verification is not configured. Please contact support.");
   }
 }
+
+// `npm run dev` without Resend settings: new accounts are verified right away
+// so sign-up can be tried locally. Never active in production (npm start).
+export const skipEmailVerification = () => process.env.SUPPORTTOWN_DEV === "1" && !isEmailConfigured();
 
 export async function sendVerificationEmail({ email, name, token }) {
   assertEmailConfigured();

@@ -25,7 +25,9 @@ export function AuthProvider({ children }) {
   }, []);
 
   const register = useCallback(async (form) => {
-    return api.post("/api/auth/register", form);
+    const d = await api.post("/api/auth/register", form);
+    if (d.user) setUser(d.user); // dev mode: account is active right away
+    return d;
   }, []);
 
   const resendVerification = useCallback((email) => api.post("/api/auth/resend-verification", { email }), []);

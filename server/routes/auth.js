@@ -2,7 +2,7 @@ import { HttpError, readJson } from "../lib/http.js";
 import * as v from "../lib/validate.js";
 import { createLimiter } from "../lib/rateLimit.js";
 import { createSession, destroySession, hashPassword, hashToken, selfUser, SESSION_COOKIE, verifyPassword } from "../auth.js";
-import { assertEmailConfigured, sendVerificationEmail } from "../email.js";
+import { assertEmailConfigured, sendVerificationEmail, skipEmailVerification } from "../email.js";
 import crypto from "node:crypto";
 
 const registerLimiter = createLimiter({ windowMs: 60 * 60 * 1000, max: 5 }); // 5 accounts / hour / IP
@@ -39,7 +39,8 @@ export default function authRoutes(router, db) {
     const password = v.password(body.password);
     const neighborhood = v.text(body.neighborhood, "Neighborhood", { max: 60 });
 
-    assertEmailConfigured();
+    const devMode = skipEmailVerification();
+    if (!devMode) assertEmailConfigured();
     if (db.prepare("SELECT 1 FROM users WHERE email = ?").get(email)) {
       throw new HttpError(409, "An account with this email already exists.");
     }
@@ -49,6 +50,15 @@ export default function authRoutes(router, db) {
       .run(name, email, hashPassword(password), neighborhood, Date.now());
     registerLimiter.hit(req.ip);
     const user = db.prepare("SELECT * FROM users WHERE id = ?").get(Number(lastInsertRowid));
+
+    if (devMode) {
+      db.prepare("UPDATE users SET email_verified = 1 WHERE id = ?").run(user.id);
+      createSession(db, user.id, res);
+      console.log(`  [dev] Email not configured, ${user.email} verified automatically.`);
+      res.statusCode = 201;
+      return { user: selfUser({ ...user, email_verified: 1 }) };
+    }
+
     await issueVerification(db, user);
 
     res.statusCode = 201;

@@ -35,6 +35,11 @@ export default function AuthModal({ mode: initialMode, onClose }) {
         onClose();
       } else {
         const result = await register(form);
+        if (result.user) {
+          toast(`Welcome, ${result.user.name.split(" ")[0]}!`);
+          onClose();
+          return;
+        }
         setVerificationEmail(result.email);
         setEmailSent(true);
         setVerificationError("");

@@ -71,7 +71,17 @@ export function startServer({ port = Number(process.env.PORT) || 3000, db = open
   });
 }
 
+// Reads settings such as RESEND_API_KEY from a .env file in the project folder, if there is one
+export function loadEnv() {
+  try {
+    process.loadEnvFile(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", ".env"));
+  } catch (error) {
+    if (error.code !== "ENOENT") throw error;
+  }
+}
+
 // `node server/index.js` → start the server directly
 if (process.argv[1] && import.meta.url === pathToFileURL(path.resolve(process.argv[1])).href) {
+  loadEnv();
   startServer();
 }
