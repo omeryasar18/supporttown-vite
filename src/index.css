@@ -373,3 +373,14 @@ form .radio input { width: auto; margin: 0; }
 .admin-list .pill { margin-left: 0; }
 @media (max-width: 1000px) { .admin-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 720px) { .admin-list li { align-items: flex-start; flex-direction: column; } }
+
+/* Post photos */
+.post-photo { display: block; margin: -4px 0 2px; border-radius: 12px; overflow: hidden; background: var(--bg-alt); aspect-ratio: 16 / 10; }
+.post-photo img { display: block; width: 100%; height: 100%; object-fit: cover; transition: transform .25s ease; }
+.post-photo:hover img { transform: scale(1.03); }
+.photo-field { display: grid; gap: 6px; margin-bottom: 14px; font-weight: 600; font-size: .92rem; }
+form .photo-drop { position: relative; display: grid; justify-items: center; gap: 4px; margin: 0; padding: 18px; border: 2px dashed var(--border); border-radius: 12px; cursor: pointer; text-align: center; font-weight: 600; }
+form .photo-drop:hover, form .photo-drop:focus-within { border-color: var(--green); background: var(--green-soft); }
+form .photo-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.photo-preview { display: grid; gap: 8px; justify-items: start; }
+.photo-preview img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; }
