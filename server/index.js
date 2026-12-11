@@ -51,6 +51,7 @@ export function createApp(db) {
 
       const result = await router.handle(req, res, url.pathname);
       if (result === NOT_FOUND) throw new HttpError(404, "Not found.");
+      if (res.headersSent) return; // the route already sent a file (photos)
       sendJson(res, res.statusCode || 200, result);
     } catch (err) {
       if (err instanceof HttpError) {
