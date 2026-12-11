@@ -1,5 +1,54 @@
+import { useEffect, useRef, useState } from "react";
 import { useToast } from "../context/ToastContext.jsx";
 import { dayKey, formatDate, weatherInfo } from "../utils/helpers.js";
+import { downloadIcs, googleCalendarUrl } from "../utils/calendar.js";
+
+function CalendarMenu({ ev }) {
+  const toast = useToast();
+  const [open, setOpen] = useState(false);
+  const ref = useRef(null);
+
+  // Close when clicking outside or pressing Escape
+  useEffect(() => {
+    if (!open) return;
+    const onClick = (e) => !ref.current?.contains(e.target) && setOpen(false);
+    const onKey = (e) => e.key === "Escape" && setOpen(false);
+    document.addEventListener("mousedown", onClick);
+    document.addEventListener("keydown", onKey);
+    return () => {
+      document.removeEventListener("mousedown", onClick);
+      document.removeEventListener("keydown", onKey);
+    };
+  }, [open]);
+
+  const download = () => {
+    downloadIcs(ev);
+    setOpen(false);
+    toast("Calendar file downloaded 📅");
+  };
+
+  return (
+    <div className="cal-menu" ref={ref}>
+      <button
+        className="btn btn-sm btn-ghost"
+        onClick={() => setOpen((o) => !o)}
+        title="Add to calendar"
+        aria-haspopup="menu"
+        aria-expanded={open}
+      >
+        📅
+      </button>
+      {open && (
+        <div className="cal-menu-list" role="menu">
+          <a role="menuitem" href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
+            Google Calendar
+          </a>
+          <button type="button" role="menuitem" onClick={download}>Apple / Outlook (.ics)</button>
+        </div>
+      )}
+    </div>
+  );
+}
 
 function WeatherBadge({ weather }) {
   if (!weather) return null;
@@ -29,24 +78,6 @@ function EventCard({ ev, weather, onJoin, onReport }) {
     }
   };
 
-  // .ics calendar file via the Blob API
-  const addToCalendar = () => {
-    const fmt = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
-    const start = new Date(ev.startsAt);
-    const end = new Date(start.getTime() + 2 * 36e5);
-    const ics = [
-      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//supportTown//EN", "BEGIN:VEVENT",
-      `UID:${ev.id}@supporttown`, `DTSTAMP:${fmt(new Date())}`, `DTSTART:${fmt(start)}`, `DTEND:${fmt(end)}`,
-      `SUMMARY:${ev.title}`, `LOCATION:${ev.place}`, `DESCRIPTION:${(ev.description || "").replace(/\n/g, " ")}`,
-      "END:VEVENT", "END:VCALENDAR",
-    ].join("\r\n");
-    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
-    const a = Object.assign(document.createElement("a"), { href: url, download: `${ev.title}.ics` });
-    a.click();
-    URL.revokeObjectURL(url);
-    toast("Calendar file downloaded 📅");
-  };
-
   return (
     <article className="card event">
       <div className="card-top">
@@ -64,7 +95,7 @@ function EventCard({ ev, weather, onJoin, onReport }) {
         <span className="participants">👥 {ev.participants} going</span>
         <div className="actions">
           <button className="btn btn-sm btn-ghost" onClick={share} title="Share">🔗</button>
-          <button className="btn btn-sm btn-ghost" onClick={addToCalendar} title="Add to calendar">📅</button>
+          <CalendarMenu ev={ev} />
           {!ev.isMine && (
             <button className="btn btn-sm btn-ghost" onClick={() => onReport("event", ev.id, ev.title)} title="Report">🚩</button>
           )}
