@@ -19,6 +19,7 @@ import AdminPage from "./components/AdminPage.jsx";
 import { api } from "./api.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import { useToast } from "./context/ToastContext.jsx";
+import { useI18n } from "./context/LanguageContext.jsx";
 import useNeighborhood from "./hooks/useNeighborhood.js";
 import useWeather from "./hooks/useWeather.js";
 import useHashRoute, { navigate } from "./hooks/useHashRoute.js";
@@ -28,6 +29,7 @@ const UNREAD_POLL_MS = 15000;
 
 export default function App() {
   const toast = useToast();
+  const { t } = useI18n();
   const { user, ready, logout, verifyEmail, setUser } = useAuth();
   const route = useHashRoute();
 
@@ -98,7 +100,7 @@ export default function App() {
   // Runs fn only when logged in, otherwise opens the login dialog
   const requireLogin = (fn) => (...args) => {
     if (user) return fn(...args);
-    toast("Please log in or sign up first.");
+    toast(t("app.loginFirst"));
     openAuth("login");
   };
 
@@ -115,7 +117,7 @@ export default function App() {
 
   const handleLogout = async () => {
     await logout();
-    toast("You're logged out. See you soon! 👋");
+    toast(t("app.loggedOut"));
     if (route.page === "messages") navigate("#");
   };
 
@@ -125,10 +127,10 @@ export default function App() {
         api.post(`/api/posts/${post.id}/help`).then((d) => {
           replacePost(d.post);
           if (d.post.helper?.id === user.id) {
-            toast(`Thank you! Send ${post.author.name.split(" ")[0]} a message to arrange the details 💚`);
+            toast(t("app.helpThanks", { name: post.author.name.split(" ")[0] }));
             navigate(`#/messages/${post.author.id}`);
           } else {
-            toast("You're no longer helping with this.");
+            toast(t("app.noLongerHelping"));
           }
         })
       )
@@ -139,16 +141,16 @@ export default function App() {
         api.patch(`/api/posts/${post.id}`, { status: "resolved" }).then((d) => {
           replacePost(d.post);
           loadStats();
-          toast("Marked as resolved. Great teamwork! 🎉");
+          toast(t("app.resolved"));
         })
       ),
     onReopen: (post) => run(api.patch(`/api/posts/${post.id}`, { status: "open" }).then((d) => replacePost(d.post))),
     onDelete: (post) => {
-      if (!window.confirm(`Delete “${post.title}”?`)) return;
+      if (!window.confirm(t("app.confirmDelete", { title: post.title }))) return;
       run(
         api.del(`/api/posts/${post.id}`).then(() => {
           setPosts((list) => list.filter((p) => p.id !== post.id));
-          toast("Post deleted.");
+          toast(t("app.deleted"));
         })
       );
     },
@@ -162,7 +164,7 @@ export default function App() {
     const d = await api.post("/api/posts", { ...form, lat: center.lat, lng: center.lng });
     setPosts((list) => [d.post, ...list]);
     closeModal();
-    toast(d.post.type === "need" ? "Your need has been shared with the neighborhood 📣" : "Your idea is live! 💡");
+    toast(t(d.post.type === "need" ? "app.needShared" : "app.ideaLive"));
     navigate("#posts");
   };
 
@@ -170,14 +172,14 @@ export default function App() {
     await api.post("/api/events", { ...form, lat: center.lat, lng: center.lng });
     await Promise.all([loadEvents(), loadStats()]);
     closeModal();
-    toast("Event created! 🎉");
+    toast(t("app.eventCreated"));
   };
 
   const toggleJoin = requireLogin((ev) =>
     run(
       api.post(`/api/events/${ev.id}/join`).then((d) => {
         replaceEvent(d.event);
-        toast(d.event.joinedByMe ? `You joined “${ev.title}”! 🙌` : "You left the event.");
+        toast(d.event.joinedByMe ? t("app.joined", { title: ev.title }) : t("app.left"));
       })
     )
   );
@@ -191,18 +193,18 @@ export default function App() {
         <div className="container">
           <div className="auth-result">
             <div className="auth-icon" aria-hidden="true">{result.status === "success" ? "✓" : result.status === "error" ? "!" : "✉"}</div>
-            <h1>{result.status === "success" ? "Email verified" : result.status === "already" ? "Email already verified" : result.status === "error" ? "Verification link unavailable" : "Verifying your email…"}</h1>
+            <h1>{t(result.status === "success" ? "verify.success" : result.status === "already" ? "verify.already" : result.status === "error" ? "verify.error" : "verify.pending")}</h1>
             <p>
               {result.status === "success"
-                ? "Your account is ready. Welcome to supportTown!"
+                ? t("verify.successText")
                 : result.status === "already"
-                  ? "This email address has already been confirmed. You can log in to your account."
+                  ? t("verify.alreadyText")
                   : result.status === "error"
                     ? result.message
-                    : "Please wait while we confirm your email address."}
+                    : t("verify.pendingText")}
             </p>
-            {result.status === "success" && <button className="btn btn-primary" onClick={() => navigate("#")}>Continue to supportTown</button>}
-            {(result.status === "already" || result.status === "error") && <button className="btn btn-primary" onClick={() => { navigate("#"); openAuth("login"); }}>Log in</button>}
+            {result.status === "success" && <button className="btn btn-primary" onClick={() => navigate("#")}>{t("verify.continue")}</button>}
+            {(result.status === "already" || result.status === "error") && <button className="btn btn-primary" onClick={() => { navigate("#"); openAuth("login"); }}>{t("common.login")}</button>}
           </div>
         </div>
       </section>
@@ -213,8 +215,8 @@ export default function App() {
     ) : (
       <section className="section page">
         <div className="container center">
-          <p className="empty">Log in to see your messages.</p>
-          <button className="btn btn-primary" onClick={() => openAuth("login")}>Log in</button>
+          <p className="empty">{t("app.loginForMessages")}</p>
+          <button className="btn btn-primary" onClick={() => openAuth("login")}>{t("common.login")}</button>
         </div>
       </section>
     );
@@ -224,8 +226,8 @@ export default function App() {
     ) : (
       <section className="section page">
         <div className="container center">
-          <p className="empty">{user ? "Administrator access required." : "Log in with an administrator account to continue."}</p>
-          {!user && <button className="btn btn-primary" onClick={() => openAuth("login")}>Log in</button>}
+          <p className="empty">{t(user ? "app.adminRequired" : "app.adminLogin")}</p>
+          {!user && <button className="btn btn-primary" onClick={() => openAuth("login")}>{t("common.login")}</button>}
         </div>
       </section>
     );
@@ -265,12 +267,12 @@ export default function App() {
 
       {modal?.kind === "auth" && <AuthModal mode={modal.mode} onClose={closeModal} />}
       {modal?.kind === "post" && (
-        <Modal title="Share with your neighborhood" onClose={closeModal}>
+        <Modal title={t("postForm.modal")} onClose={closeModal}>
           <PostForm initialType={modal.type} onSubmit={createPost} />
         </Modal>
       )}
       {modal?.kind === "event" && (
-        <Modal title="Organize an event" onClose={closeModal}>
+        <Modal title={t("eventForm.modal")} onClose={closeModal}>
           <EventForm onSubmit={createEvent} />
         </Modal>
       )}

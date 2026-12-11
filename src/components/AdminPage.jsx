@@ -1,14 +1,12 @@
 import { useCallback, useEffect, useState } from "react";
 import { api } from "../api.js";
 import { useToast } from "../context/ToastContext.jsx";
-
-const formatDate = (timestamp) => new Intl.DateTimeFormat("en-GB", {
-  dateStyle: "medium",
-  timeStyle: "short",
-}).format(new Date(timestamp));
+import { useI18n } from "../context/LanguageContext.jsx";
 
 export default function AdminPage() {
   const toast = useToast();
+  const { t, locale } = useI18n();
+  const formatDate = (timestamp) => new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(new Date(timestamp));
   const [summary, setSummary] = useState(null);
   const [reports, setReports] = useState([]);
   const [content, setContent] = useState({ posts: [], events: [] });
@@ -57,40 +55,40 @@ export default function AdminPage() {
         <div className="admin-heading">
           <div>
             <p className="eyebrow">SUPPORTTOWN</p>
-            <h1>Admin panel</h1>
+            <h1>{t("admin.title")}</h1>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={load} disabled={loading}>Refresh</button>
+          <button className="btn btn-ghost btn-sm" onClick={load} disabled={loading}>{t("admin.refresh")}</button>
         </div>
 
         {error && <p className="form-error" role="alert">{error}</p>}
-        {loading && !summary ? <p className="empty">Loading admin data…</p> : summary && (
+        {loading && !summary ? <p className="empty">{t("admin.loading")}</p> : summary && (
           <>
             <div className="admin-summary">
-              <article><strong>{summary.members}</strong><span>Active members</span></article>
-              <article><strong>{summary.suspended}</strong><span>Suspended members</span></article>
-              <article><strong>{summary.openReports}</strong><span>Open reports</span></article>
-              <article><strong>{summary.hiddenPosts + summary.hiddenEvents}</strong><span>Hidden items</span></article>
+              <article><strong>{summary.members}</strong><span>{t("admin.members")}</span></article>
+              <article><strong>{summary.suspended}</strong><span>{t("admin.suspendedCount")}</span></article>
+              <article><strong>{summary.openReports}</strong><span>{t("admin.openReports")}</span></article>
+              <article><strong>{summary.hiddenPosts + summary.hiddenEvents}</strong><span>{t("admin.hiddenItems")}</span></article>
             </div>
 
             <section className="admin-section">
-              <h2>Reports</h2>
-              {reports.length === 0 ? <p className="empty small">No reports yet.</p> : (
+              <h2>{t("admin.reports")}</h2>
+              {reports.length === 0 ? <p className="empty small">{t("admin.noReports")}</p> : (
                 <ul className="admin-list">
                   {reports.map((report) => (
                     <li key={report.id}>
                       <div>
-                        <strong>{report.targetType}: {report.targetLabel}</strong>
-                        <p>{report.reason} · reported by {report.reporterName} · {formatDate(report.createdAt)}</p>
+                        <strong>{t(`admin.target.${report.targetType}`)}: {report.targetType === "message" ? t("admin.privateMessage") : report.targetLabel}</strong>
+                        <p>{t("admin.reportedBy", { reason: t(`report.reason.${report.reason}`), name: report.reporterName, date: formatDate(report.createdAt) })}</p>
                         {report.details && <p>{report.details}</p>}
                         <span className={"pill" + (report.resolvedAt ? "" : " pill-warn")}>
-                          {report.resolvedAt ? "Reviewed" : "Open"}
+                          {t(report.resolvedAt ? "admin.reviewed" : "admin.open")}
                         </span>
                       </div>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => update(`/api/admin/reports/${report.id}`, { resolved: !report.resolvedAt }, report.resolvedAt ? "Report reopened." : "Report marked reviewed.")}
+                        onClick={() => update(`/api/admin/reports/${report.id}`, { resolved: !report.resolvedAt }, t(report.resolvedAt ? "admin.reportReopened" : "admin.reportReviewed"))}
                       >
-                        {report.resolvedAt ? "Reopen" : "Mark reviewed"}
+                        {t(report.resolvedAt ? "admin.reopen" : "admin.markReviewed")}
                       </button>
                     </li>
                   ))}
@@ -99,21 +97,21 @@ export default function AdminPage() {
             </section>
 
             <section className="admin-section">
-              <h2>Posts</h2>
-              {content.posts.length === 0 ? <p className="empty small">No posts yet.</p> : (
+              <h2>{t("admin.posts")}</h2>
+              {content.posts.length === 0 ? <p className="empty small">{t("admin.noPosts")}</p> : (
                 <ul className="admin-list">
                   {content.posts.map((post) => (
                     <li key={post.id}>
                       <div>
                         <strong>{post.title}</strong>
-                        <p>{post.type} · {post.author} · {formatDate(post.createdAt)}</p>
-                        <span className={"pill" + (post.hidden ? " pill-warn" : "")}>{post.hidden ? "Hidden" : "Visible"}</span>
+                        <p>{t(`type.${post.type}`)} · {post.author} · {formatDate(post.createdAt)}</p>
+                        <span className={"pill" + (post.hidden ? " pill-warn" : "")}>{t(post.hidden ? "admin.hidden" : "admin.visible")}</span>
                       </div>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => update(`/api/admin/posts/${post.id}`, { hidden: !post.hidden }, post.hidden ? "Post is visible again." : "Post hidden.")}
+                        onClick={() => update(`/api/admin/posts/${post.id}`, { hidden: !post.hidden }, t(post.hidden ? "admin.postVisible" : "admin.postHidden"))}
                       >
-                        {post.hidden ? "Unhide" : "Hide"}
+                        {t(post.hidden ? "admin.unhide" : "admin.hide")}
                       </button>
                     </li>
                   ))}
@@ -122,21 +120,21 @@ export default function AdminPage() {
             </section>
 
             <section className="admin-section">
-              <h2>Events</h2>
-              {content.events.length === 0 ? <p className="empty small">No events yet.</p> : (
+              <h2>{t("admin.events")}</h2>
+              {content.events.length === 0 ? <p className="empty small">{t("admin.noEvents")}</p> : (
                 <ul className="admin-list">
                   {content.events.map((event) => (
                     <li key={event.id}>
                       <div>
                         <strong>{event.title}</strong>
-                        <p>Organized by {event.organizer} · {formatDate(event.startsAt)}</p>
-                        <span className={"pill" + (event.hidden ? " pill-warn" : "")}>{event.hidden ? "Hidden" : "Visible"}</span>
+                        <p>{t("admin.organizedBy", { name: event.organizer, date: formatDate(event.startsAt) })}</p>
+                        <span className={"pill" + (event.hidden ? " pill-warn" : "")}>{t(event.hidden ? "admin.hidden" : "admin.visible")}</span>
                       </div>
                       <button
                         className="btn btn-ghost btn-sm"
-                        onClick={() => update(`/api/admin/events/${event.id}`, { hidden: !event.hidden }, event.hidden ? "Event is visible again." : "Event hidden.")}
+                        onClick={() => update(`/api/admin/events/${event.id}`, { hidden: !event.hidden }, t(event.hidden ? "admin.eventVisible" : "admin.eventHidden"))}
                       >
-                        {event.hidden ? "Unhide" : "Hide"}
+                        {t(event.hidden ? "admin.unhide" : "admin.hide")}
                       </button>
                     </li>
                   ))}
@@ -145,22 +143,22 @@ export default function AdminPage() {
             </section>
 
             <section className="admin-section">
-              <h2>Members</h2>
-              {users.length === 0 ? <p className="empty small">No members yet.</p> : (
+              <h2>{t("admin.membersTitle")}</h2>
+              {users.length === 0 ? <p className="empty small">{t("admin.noMembers")}</p> : (
                 <ul className="admin-list">
                   {users.map((member) => (
                     <li key={member.id}>
                       <div>
-                        <strong>{member.name} {member.role === "admin" && <span className="pill">Admin</span>}</strong>
-                        <p>{member.email}{member.neighborhood ? ` · ${member.neighborhood}` : ""} · joined {formatDate(member.createdAt)}</p>
-                        {member.suspended && <span className="pill pill-warn">Suspended</span>}
+                        <strong>{member.name} {member.role === "admin" && <span className="pill">{t("admin.adminPill")}</span>}</strong>
+                        <p>{member.email}{member.neighborhood ? ` · ${member.neighborhood}` : ""} · {t("admin.joined", { date: formatDate(member.createdAt) })}</p>
+                        {member.suspended && <span className="pill pill-warn">{t("admin.suspended")}</span>}
                       </div>
                       {member.role !== "admin" && (
                         <button
                           className="btn btn-ghost btn-sm"
-                          onClick={() => update(`/api/admin/users/${member.id}`, { suspended: !member.suspended }, member.suspended ? "Member unsuspended." : "Member suspended.")}
+                          onClick={() => update(`/api/admin/users/${member.id}`, { suspended: !member.suspended }, t(member.suspended ? "admin.memberUnsuspended" : "admin.memberSuspended"))}
                         >
-                          {member.suspended ? "Unsuspend" : "Suspend"}
+                          {t(member.suspended ? "admin.unsuspend" : "admin.suspend")}
                         </button>
                       )}
                     </li>

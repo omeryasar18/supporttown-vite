@@ -1,13 +1,15 @@
 import NeighborhoodMap, { COLORS } from "./NeighborhoodMap.jsx";
+import { useI18n } from "../context/LanguageContext.jsx";
 
 const LEGEND = [
-  [COLORS.me, "You"],
-  [COLORS.need, "Need"],
-  [COLORS.idea, "Idea"],
-  [COLORS.event, "Event"],
+  [COLORS.me, "map.me"],
+  [COLORS.need, "type.need"],
+  [COLORS.idea, "type.idea"],
+  [COLORS.event, "events.tag"],
 ];
 
 export default function MapSection({ loc, ...mapProps }) {
+  const { t } = useI18n();
   const { posts, events } = mapProps;
   const openNeeds = posts.filter((p) => p.type === "need" && p.status !== "resolved").length;
   const ideas = posts.filter((p) => p.type === "idea").length;
@@ -15,19 +17,19 @@ export default function MapSection({ loc, ...mapProps }) {
   return (
     <section id="neighborhood" className="section section-alt">
       <div className="container">
-        <h2 className="section-title">My Neighborhood</h2>
+        <h2 className="section-title">{t("map.title")}</h2>
         <p className="section-sub">
           {loc.status === "ready"
-            ? `${loc.name} · ${openNeeds} open needs, ${ideas} ideas and ${events.length} upcoming events.`
-            : "Share your location to see needs, ideas and events around you on a real map."}
-          {" "}Locations on the map are approximate (±150 m) to protect members' privacy.
+            ? t("map.summary", { name: loc.name, needs: openNeeds, ideas, events: events.length })
+            : t("map.share")}
+          {" "}{t("map.privacy")}
         </p>
         <NeighborhoodMap {...mapProps} />
         <div className="legend">
-          {LEGEND.map(([color, label]) => (
-            <span key={label}>
+          {LEGEND.map(([color, key]) => (
+            <span key={key}>
               <i className="dot" style={{ background: color }} />
-              {label}
+              {t(key).replace(/^📅 /, "")}
             </span>
           ))}
         </div>

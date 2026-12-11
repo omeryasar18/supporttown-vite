@@ -1,5 +1,8 @@
 // Calendar export for events: .ics file (Apple Calendar, Outlook, ...) and Google Calendar link
+import { translate } from "../i18n/index.js";
+
 const EVENT_HOURS = 2;
+const details = (ev) => `${ev.description || ""}\n\n${translate("calendar.organizedBy", { name: ev.organizer.name })}`.trim();
 
 const icsDate = (d) => d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
 
@@ -46,7 +49,7 @@ export function buildIcs(ev) {
     `DTEND:${icsDate(end)}`,
     `SUMMARY:${icsText(ev.title)}`,
     `LOCATION:${icsText(ev.place)}`,
-    `DESCRIPTION:${icsText(`${ev.description || ""}\n\nOrganized by ${ev.organizer.name} on supportTown`.trim())}`,
+    `DESCRIPTION:${icsText(details(ev))}`,
     `GEO:${ev.lat};${ev.lng}`,
     "BEGIN:VALARM",
     "TRIGGER:-PT1H",
@@ -76,7 +79,7 @@ export function googleCalendarUrl(ev) {
     action: "TEMPLATE",
     text: ev.title,
     dates: `${icsDate(start)}/${icsDate(end)}`,
-    details: `${ev.description || ""}\n\nOrganized by ${ev.organizer.name} on supportTown`.trim(),
+    details: details(ev),
     location: ev.place,
   });
   return `https://calendar.google.com/calendar/render?${params}`;

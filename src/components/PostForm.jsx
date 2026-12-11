@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { CATEGORIES, POST_TYPES } from "../data/constants.js";
 import { PHOTO_ACCEPT, prepareImage } from "../utils/image.js";
+import { useI18n } from "../context/LanguageContext.jsx";
 
 function PhotoPicker({ photo, onChange, onError }) {
+  const { t } = useI18n();
   const [busy, setBusy] = useState(false);
 
   const pick = async (e) => {
@@ -14,7 +16,7 @@ function PhotoPicker({ photo, onChange, onError }) {
     try {
       onChange(await prepareImage(file));
     } catch (err) {
-      onError(err.message);
+      onError(t(err.message));
     } finally {
       setBusy(false);
     }
@@ -22,17 +24,17 @@ function PhotoPicker({ photo, onChange, onError }) {
 
   return (
     <div className="photo-field">
-      <span>Photo <span className="optional">(optional)</span></span>
+      <span>{t("photo.label")} <span className="optional">{t("common.optional")}</span></span>
       {photo ? (
         <div className="photo-preview">
-          <img src={photo} alt="Selected photo preview" />
-          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange(null)}>Remove photo</button>
+          <img src={photo} alt={t("photo.previewAlt")} />
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange(null)}>{t("photo.remove")}</button>
         </div>
       ) : (
         <label className="photo-drop">
           <input type="file" accept={PHOTO_ACCEPT} onChange={pick} disabled={busy} />
-          <span>{busy ? "Preparing photo…" : "📷 Add a photo"}</span>
-          <small className="hint">JPEG, PNG or WebP · location data is removed</small>
+          <span>{busy ? t("photo.preparing") : t("photo.add")}</span>
+          <small className="hint">{t("photo.hint")}</small>
         </label>
       )}
     </div>
@@ -40,6 +42,7 @@ function PhotoPicker({ photo, onChange, onError }) {
 }
 
 export default function PostForm({ initialType = "need", onSubmit }) {
+  const { t } = useI18n();
   const [form, setForm] = useState({
     type: initialType,
     category: initialType === "idea" ? "community" : "groceries",
@@ -68,39 +71,39 @@ export default function PostForm({ initialType = "need", onSubmit }) {
   return (
     <form onSubmit={submit}>
       <div className="segmented">
-        {Object.entries(POST_TYPES).map(([key, t]) => (
+        {Object.entries(POST_TYPES).map(([key, pt]) => (
           <button
             type="button"
             key={key}
             className={"segment" + (form.type === key ? " active" : "")}
             onClick={() => setForm({ ...form, type: key })}
           >
-            {t.icon} {key === "need" ? "I need help" : "I have an idea"}
+            {pt.icon} {t(key === "need" ? "postForm.needButton" : "postForm.ideaButton")}
           </button>
         ))}
       </div>
       <label>
-        Title
+        {t("postForm.title")}
         <input
           required
           minLength={5}
           maxLength={80}
           value={form.title}
           onChange={set("title")}
-          placeholder={isNeed ? "e.g. Weekly grocery shopping" : "e.g. Neighborhood tool library"}
+          placeholder={t(isNeed ? "postForm.titleNeed" : "postForm.titleIdea")}
           autoFocus
         />
       </label>
       <label>
-        Category
+        {t("postForm.category")}
         <select value={form.category} onChange={set("category")}>
           {Object.entries(CATEGORIES).map(([k, c]) => (
-            <option key={k} value={k}>{c.icon} {c.label}</option>
+            <option key={k} value={k}>{c.icon} {t(`cat.${k}`)}</option>
           ))}
         </select>
       </label>
       <label>
-        Description
+        {t("postForm.description")}
         <textarea
           required
           minLength={10}
@@ -108,17 +111,17 @@ export default function PostForm({ initialType = "need", onSubmit }) {
           rows={4}
           value={form.body}
           onChange={set("body")}
-          placeholder={isNeed ? "What do you need, and when?" : "Describe your idea and how neighbors can join in."}
+          placeholder={t(isNeed ? "postForm.descNeed" : "postForm.descIdea")}
         />
         <small className="hint">{form.body.length}/500</small>
       </label>
       <PhotoPicker photo={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} onError={setError} />
       <div className="notice">
-        🛡️ Help on supportTown is free: posts can't ask for money or bank details.
-        <br />📍 Your post is shown at an approximate location (±150 m).
+        {t("postForm.notice1")}
+        <br />{t("postForm.notice2")}
       </div>
       {error && <p className="form-error">{error}</p>}
-      <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Publishing…" : "Publish"}</button>
+      <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t("postForm.publishing") : t("postForm.publish")}</button>
     </form>
   );
 }

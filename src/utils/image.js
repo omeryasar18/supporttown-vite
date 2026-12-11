@@ -9,14 +9,14 @@ export const PHOTO_ACCEPT = ACCEPTED.join(",");
 const dataUrlBytes = (dataUrl) => Math.ceil(((dataUrl.length - dataUrl.indexOf(",") - 1) * 3) / 4);
 
 export async function prepareImage(file) {
-  if (!ACCEPTED.includes(file.type)) throw new Error("Please choose a JPEG, PNG or WebP image.");
-  if (file.size > 15 * 1024 * 1024) throw new Error("This image is too large (max 15 MB).");
+  if (!ACCEPTED.includes(file.type)) throw new Error("photo.err.type");
+  if (file.size > 15 * 1024 * 1024) throw new Error("photo.err.size");
 
   let bitmap;
   try {
     bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
   } catch {
-    throw new Error("This image could not be read.");
+    throw new Error("photo.err.read");
   }
   const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
@@ -32,5 +32,5 @@ export async function prepareImage(file) {
     const dataUrl = canvas.toDataURL("image/jpeg", quality);
     if (dataUrlBytes(dataUrl) <= MAX_BYTES) return dataUrl;
   }
-  throw new Error("This image is too large even after resizing.");
+  throw new Error("photo.err.tooLarge");
 }

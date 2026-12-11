@@ -1,8 +1,11 @@
 // fetch wrapper for the supportTown API
+import { translate, translateError } from "./i18n/index.js";
+
 export class ApiError extends Error {
-  constructor(status, message) {
-    super(message);
+  constructor(status, serverMessage) {
+    super(serverMessage ? translateError(serverMessage) : translate("common.serverDown"));
     this.status = status;
+    this.serverMessage = serverMessage ?? ""; // English text from the server, for comparisons
   }
 }
 
@@ -23,7 +26,7 @@ async function request(method, url, body) {
   } catch {
     /* empty body */
   }
-  if (!res.ok) throw new ApiError(res.status, data?.error || "Could not reach the server. Is it running?");
+  if (!res.ok) throw new ApiError(res.status, data?.error);
   return data;
 }
 

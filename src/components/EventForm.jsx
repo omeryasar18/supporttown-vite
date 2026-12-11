@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { useI18n } from "../context/LanguageContext.jsx";
 
 export default function EventForm({ onSubmit }) {
+  const { t } = useI18n();
   const [form, setForm] = useState({ title: "", place: "", date: "", description: "" });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -10,7 +12,7 @@ export default function EventForm({ onSubmit }) {
     e.preventDefault();
     setError("");
     if (new Date(form.date) <= new Date()) {
-      setError("Please choose a future date.");
+      setError(t("eventForm.future"));
       return;
     }
     setBusy(true);
@@ -30,23 +32,23 @@ export default function EventForm({ onSubmit }) {
   return (
     <form onSubmit={submit}>
       <label>
-        Event name
-        <input required minLength={3} maxLength={80} value={form.title} onChange={set("title")} placeholder="e.g. Riverside clean-up" autoFocus />
+        {t("eventForm.name")}
+        <input required minLength={3} maxLength={80} value={form.title} onChange={set("title")} placeholder={t("eventForm.namePh")} autoFocus />
       </label>
       <label>
-        Location
-        <input required minLength={3} maxLength={80} value={form.place} onChange={set("place")} placeholder="e.g. Vrelo Bosne, main entrance" />
+        {t("eventForm.place")}
+        <input required minLength={3} maxLength={80} value={form.place} onChange={set("place")} placeholder={t("eventForm.placePh")} />
       </label>
       <label>
-        Date and time
+        {t("eventForm.date")}
         <input required type="datetime-local" value={form.date} onChange={set("date")} />
       </label>
       <label>
-        Description
-        <textarea rows={3} maxLength={500} value={form.description} onChange={set("description")} placeholder="What will we do, what should people bring?" />
+        {t("eventForm.description")}
+        <textarea rows={3} maxLength={500} value={form.description} onChange={set("description")} placeholder={t("eventForm.descPh")} />
       </label>
       {error && <p className="form-error">{error}</p>}
-      <button className="btn btn-primary btn-block" disabled={busy}>{busy ? "Creating…" : "Create"}</button>
+      <button className="btn btn-primary btn-block" disabled={busy}>{busy ? t("eventForm.creating") : t("eventForm.create")}</button>
     </form>
   );
 }
