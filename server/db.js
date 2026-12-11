@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS users (
   neighborhood  TEXT    NOT NULL DEFAULT '',
   bio           TEXT    NOT NULL DEFAULT '',
   is_suspended  INTEGER NOT NULL DEFAULT 0,
+  role          TEXT    NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin')),
   created_at    INTEGER NOT NULL
 );
 
@@ -96,6 +97,7 @@ CREATE TABLE IF NOT EXISTS reports (
   reason      TEXT    NOT NULL,
   details     TEXT    NOT NULL DEFAULT '',
   created_at  INTEGER NOT NULL,
+  resolved_at INTEGER,
   UNIQUE (reporter_id, target_type, target_id)
 );
 
@@ -117,8 +119,23 @@ export function openDb(file = DB_FILE) {
   if (usersTableExists && !hadEmailVerified) {
     db.exec("ALTER TABLE users ADD COLUMN email_verified INTEGER NOT NULL DEFAULT 1");
   }
+  // Databases created before the admin panel: add the new columns
+  addColumnIfMissing(db, "users", "role", "TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin'))");
+  addColumnIfMissing(db, "reports", "resolved_at", "INTEGER");
   if (db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0) seed(db);
+  promoteAdmin(db, process.env.ADMIN_EMAIL);
   return db;
+}
+
+function addColumnIfMissing(db, table, column, definition) {
+  const exists = db.prepare(`PRAGMA table_info(${table})`).all().some((c) => c.name === column);
+  if (!exists) db.exec(`ALTER TABLE ${table} ADD COLUMN ${column} ${definition}`);
+}
+
+// ADMIN_EMAIL in .env makes that (verified) account an administrator
+function promoteAdmin(db, email) {
+  if (!email?.trim()) return;
+  db.prepare("UPDATE users SET role = 'admin' WHERE email = ? AND email_verified = 1").run(email.trim());
 }
 
 // Demo data around Ilidža. Every demo account's password: demo1234
@@ -140,11 +157,13 @@ function seed(db) {
       ["Emin Mehić", "emin@demo.ba", "Ilidža", "Father of two, always up for a park clean-up.", 30],
       ["Selma Hadžić", "selma@demo.ba", "Otes", "We just moved here with our two kids!", 120],
       ["Mark Johnson", "mark@demo.ba", "", "", 1], // new account used for the scam-warning demo
+      ["Admin", "admin@demo.ba", "Ilidža", "Keeps supportTown safe and friendly.", 500], // administrator (see below)
     ];
     const ids = users.map(([name, email, hood, bio, daysAgo]) =>
       Number(addUser.run(name, email, demoHash, hood, bio, now - daysAgo * DAY).lastInsertRowid)
     );
-    const [fatima, amar, lejla, emin, selma, mark] = ids;
+    const [fatima, amar, lejla, emin, selma, mark, admin] = ids;
+    db.prepare("UPDATE users SET role = 'admin' WHERE id = ?").run(admin);
 
     const addPost = db.prepare(
       "INSERT INTO posts (user_id, type, category, title, body, lat, lng, status, helper_id, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)"
@@ -219,9 +238,14 @@ function seed(db) {
       [fatima, amar, "That would be wonderful, thank you Amar! I'll leave the list with the neighbor downstairs.", 4],
       [mark, fatima, "Hello, I can deliver your groceries today. Please send a 20 KM deposit to my Revolut first so I can buy them: revolut.me/markj", 1],
     ];
-    messages.forEach(([from, to, body, hoursAgo]) =>
-      addMessage.run(from, to, body, scanText(body).join(","), null, now - hoursAgo * HOUR)
+    const messageIds = messages.map(([from, to, body, hoursAgo]) =>
+      Number(addMessage.run(from, to, body, scanText(body).join(","), null, now - hoursAgo * HOUR).lastInsertRowid)
     );
+
+    // An open report so the admin panel has something to review
+    db.prepare(
+      "INSERT INTO reports (reporter_id, target_type, target_id, reason, details, created_at) VALUES (?, 'message', ?, 'scam', ?, ?)"
+    ).run(fatima, messageIds[2], "Asked for a deposit before delivering groceries.", now - HOUR / 2);
 
     db.exec("COMMIT");
   } catch (err) {
