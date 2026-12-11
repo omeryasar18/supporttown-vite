@@ -40,6 +40,7 @@ export default function Navbar({ unread, onLogin, onSignup, onLogout }) {
                 <span className="avatar sm">{user.name[0]}</span>
                 <span className="avatar-name">{user.name.split(" ")[0]}</span>
               </a>
+              {user.role === "admin" && <a href="#/admin" className="btn btn-ghost btn-sm">Admin</a>}
               <button className="btn btn-ghost btn-sm" onClick={onLogout}>Log out</button>
             </>
           ) : (

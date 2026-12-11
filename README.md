@@ -49,6 +49,9 @@ so sign-up can be tried locally. `npm start` (production) always requires the em
 | amar@demo.ba | Helping with a need, organizes the clean-up |
 | lejla@demo.ba, emin@demo.ba, selma@demo.ba | Regular members |
 | mark@demo.ba | **New member** who sent the scam message |
+| admin@demo.ba | **Administrator**: opens the admin panel (`#/admin`) |
+
+To make another account an administrator, set `ADMIN_EMAIL=you@example.com` in `.env` (the account must be verified) and restart the server.
 
 Log in as two different users in two browsers (or a normal + private window) to test messaging.
 
@@ -57,6 +60,7 @@ Log in as two different users in two browsers (or a normal + private window) to 
 - **Accounts:** sign up, log in, log out, profile page with bio, neighborhood, "member since", neighbors helped
 - **Needs & ideas:** members publish needs ("I need help") or ideas; filter, search, sort by distance
 - **Helping:** "I can help" → status *in progress* → owner marks *resolved*; ideas can be supported 👍
+- **Admin panel** (`#/admin`): review reports, hide/unhide posts and events, suspend/unsuspend members
 - **Private messages:** conversation list, unread badge, read receipts ("Seen"), auto-refresh
 - **Events:** create, join/leave, live weather forecast, share, add to calendar (.ics)
 - **Map:** needs, ideas and events on an OpenStreetMap map around your location

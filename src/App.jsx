@@ -15,6 +15,7 @@ import EventForm from "./components/EventForm.jsx";
 import ReportModal from "./components/ReportModal.jsx";
 import MessagesPage from "./components/MessagesPage.jsx";
 import ProfilePage from "./components/ProfilePage.jsx";
+import AdminPage from "./components/AdminPage.jsx";
 import { api } from "./api.js";
 import { useAuth } from "./context/AuthContext.jsx";
 import { useToast } from "./context/ToastContext.jsx";
@@ -214,6 +215,17 @@ export default function App() {
         <div className="container center">
           <p className="empty">Log in to see your messages.</p>
           <button className="btn btn-primary" onClick={() => openAuth("login")}>Log in</button>
+        </div>
+      </section>
+    );
+  } else if (route.page === "admin") {
+    page = user?.role === "admin" ? (
+      <AdminPage />
+    ) : (
+      <section className="section page">
+        <div className="container center">
+          <p className="empty">{user ? "Administrator access required." : "Log in with an administrator account to continue."}</p>
+          {!user && <button className="btn btn-primary" onClick={() => openAuth("login")}>Log in</button>}
         </div>
       </section>
     );
