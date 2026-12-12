@@ -348,3 +348,9 @@ form .radio input { width: auto; margin: 0; }
   .phero-content { padding-inline: 24px; }
   .phero-tile, .phero-scroll { display: none; }
 }
+
+/* Add-to-calendar menu on event cards */
+.cal-menu { position: relative; }
+.cal-menu-list { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; display: grid; min-width: 190px; padding: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
+.cal-menu-list a, .cal-menu-list button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
+.cal-menu-list a:hover, .cal-menu-list button:hover, .cal-menu-list a:focus-visible, .cal-menu-list button:focus-visible { background: var(--green-soft); }
