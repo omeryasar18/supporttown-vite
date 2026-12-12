@@ -1,26 +1,28 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { api } from "../api.js";
 import { useToast } from "../context/ToastContext.jsx";
-import { FLAG_LABELS } from "../data/constants.js";
+import { FLAG_KEYS } from "../data/constants.js";
+import { useI18n } from "../context/LanguageContext.jsx";
 import { timeAgo } from "../utils/helpers.js";
 import { navigate } from "../hooks/useHashRoute.js";
 
 const POLL_MS = 4000;
 
 function ScamWarning({ flags, onReport }) {
-  const reasons = flags.map((f) => FLAG_LABELS[f]).filter(Boolean);
+  const { t } = useI18n();
+  const reasons = flags.filter((f) => FLAG_KEYS.includes(f)).map((f) => t(`flag.${f}`));
   if (!reasons.length) return null;
   return (
     <div className="scam-warning">
-      <strong>⚠️ Be careful:</strong> this message {reasons.join(" and ")}. Help on supportTown is always free. Never send
-      money or share bank details.
-      <button className="link-btn" onClick={onReport}>Report as scam</button>
+      <strong>{t("messages.careful")}</strong> {t("messages.warning", { reasons: reasons.join(t("common.and")) })}
+      <button className="link-btn" onClick={onReport}>{t("messages.reportScam")}</button>
     </div>
   );
 }
 
 export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
   const toast = useToast();
+  const { t } = useI18n();
   const [conversations, setConversations] = useState([]);
   const [thread, setThread] = useState(null);
   const [error, setError] = useState("");
@@ -82,7 +84,7 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
     try {
       const d = await api.post(`/api/users/${activeId}/block`);
       setThread((t) => ({ ...t, blockedByMe: d.blocked }));
-      toast(d.blocked ? `${thread.user.name} is blocked.` : `${thread.user.name} is unblocked.`);
+      toast(t(d.blocked ? "messages.blocked" : "messages.unblocked", { name: thread.user.name }));
     } catch (err) {
       toast(err.message);
     }
@@ -93,11 +95,11 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
   return (
     <section className="section page">
       <div className="container">
-        <h2 className="section-title">Messages</h2>
+        <h2 className="section-title">{t("messages.title")}</h2>
         <div className="messenger">
           <aside className={"convo-list" + (activeId ? " has-active" : "")}>
             {conversations.length === 0 && (
-              <p className="empty small">No conversations yet. Use 💬 on a post to message a neighbor.</p>
+              <p className="empty small">{t("messages.none")}</p>
             )}
             {conversations.map((c) => (
               <a key={c.user.id} href={`#/messages/${c.user.id}`} className={"convo" + (c.user.id === activeId ? " active" : "")}>
@@ -109,7 +111,7 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
                   </span>
                   <span className="convo-last">
                     {c.lastMessage.flags.length > 0 && !c.lastMessage.fromMe && "⚠️ "}
-                    {c.lastMessage.fromMe ? "You: " : ""}
+                    {c.lastMessage.fromMe ? t("messages.you") : ""}
                     {c.lastMessage.body}
                   </span>
                 </span>
@@ -119,7 +121,7 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
           </aside>
 
           <div className="thread">
-            {!activeId && <div className="thread-empty">Select a conversation</div>}
+            {!activeId && <div className="thread-empty">{t("messages.select")}</div>}
             {activeId && error && !thread && <div className="thread-empty">{error}</div>}
             {activeId && thread && (
               <>
@@ -128,12 +130,12 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
                   <span className="avatar">{thread.user.name[0]}</span>
                   <div className="thread-who">
                     <a href={`#/user/${thread.user.id}`} className="author-link">{thread.user.name}</a>
-                    {thread.user.isNew && <span className="pill pill-warn">New member</span>}
+                    {thread.user.isNew && <span className="pill pill-warn">{t("common.newMember")}</span>}
                   </div>
                   <div className="actions">
-                    <button className="btn btn-sm btn-ghost" onClick={toggleBlock}>{thread.blockedByMe ? "Unblock" : "🚫 Block"}</button>
+                    <button className="btn btn-sm btn-ghost" onClick={toggleBlock}>{t(thread.blockedByMe ? "common.unblock" : "common.block")}</button>
                     <button className="btn btn-sm btn-ghost" onClick={() => onReport("user", thread.user.id, thread.user.name, loadThread)}>
-                      🚩 Report
+                      🚩 {t("common.report")}
                     </button>
                   </div>
                 </header>
@@ -141,15 +143,15 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
                 <div className="thread-body">
                   {thread.user.isNew && (
                     <div className="notice">
-                      ℹ️ {thread.user.name.split(" ")[0]} joined supportTown recently. Meet in public places and never send money.
+                      {t("messages.newMemberNotice", { name: thread.user.name.split(" ")[0] })}
                     </div>
                   )}
-                  {thread.messages.length === 0 && <p className="empty small">Say hello 👋</p>}
+                  {thread.messages.length === 0 && <p className="empty small">{t("messages.sayHello")}</p>}
                   {thread.messages.map((m) => (
                     <div key={m.id} className={"bubble-row" + (m.fromMe ? " me" : "")}>
                       <div className="bubble">
                         {m.body}
-                        <span className="bubble-time">{timeAgo(m.createdAt)}{m.fromMe && m.readAt ? " · Seen" : ""}</span>
+                        <span className="bubble-time">{timeAgo(m.createdAt)}{m.fromMe && m.readAt ? t("messages.seen") : ""}</span>
                       </div>
                       {!m.fromMe && (
                         <ScamWarning flags={m.flags} onReport={() => onReport("message", m.id, m.body, loadThread)} />
@@ -169,17 +171,13 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
                       onKeyDown={(e) => {
                         if (e.key === "Enter" && !e.shiftKey) send(e);
                       }}
-                      placeholder="Write a message…"
+                      placeholder={t("messages.placeholder")}
                     />
-                    <button className="btn btn-primary" disabled={sending || !text.trim()}>Send</button>
+                    <button className="btn btn-primary" disabled={sending || !text.trim()}>{t("messages.send")}</button>
                   </form>
                 ) : (
                   <div className="composer disabled">
-                    {thread.blockedByMe
-                      ? "You blocked this member."
-                      : thread.suspended
-                        ? "This account is suspended."
-                        : "You can't message this member."}
+                    {t(thread.blockedByMe ? "messages.youBlocked" : thread.suspended ? "messages.suspended" : "messages.cantMessage")}
                   </div>
                 )}
               </>
@@ -187,14 +185,10 @@ export default function MessagesPage({ activeId, onReport, onUnreadChange }) {
           </div>
 
           <aside className="safety-tips">
-            <h3>🛡️ Stay safe</h3>
+            <h3>{t("messages.tipsTitle")}</h3>
             <ul>
-              <li>Help on supportTown is <strong>always free</strong>.</li>
-              <li>Never send deposits or share bank/card details.</li>
-              <li>Nobody will ever ask for your password or SMS code.</li>
-              <li>Meet in public places for the first time.</li>
-              <li>Keep the conversation here, not on other apps.</li>
-              <li>Something feels wrong? Block and report.</li>
+              <li>{t("messages.tip1.before")}<strong>{t("messages.tip1.strong")}</strong>{t("messages.tip1.after")}</li>
+              {[2, 3, 4, 5, 6].map((n) => <li key={n}>{t(`messages.tip${n}`)}</li>)}
             </ul>
           </aside>
         </div>

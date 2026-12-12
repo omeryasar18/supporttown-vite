@@ -4,14 +4,15 @@
 
 export const HERO_MAIN = {
   src: "/images/hero-neighborhood.svg",
-  alt: "A green neighborhood with houses, trees and a river",
+  alt: "img.main", // translation key
 };
 
 // speed = how many pixels the tile travels up while you scroll through the hero.
 // Different speeds create the parallax depth effect.
 export const HERO_TILES = [
-  { src: "/images/tile-cleanup.svg", alt: "Neighbors cleaning the riverside", caption: "🧤 Riverside clean-up", speed: -700 },
-  { src: "/images/tile-groceries.svg", alt: "Groceries for an elderly neighbor", caption: "🛒 Groceries for neighbors", speed: -950 },
-  { src: "/images/tile-tutoring.svg", alt: "A student getting tutoring help", caption: "📚 Free tutoring", speed: -1050 },
-  { src: "/images/tile-planting.svg", alt: "Neighbors planting trees in the park", caption: "🌱 Tree planting", speed: -1250 },
+// key = translation keys img.<key>.alt / img.<key>.caption in src/i18n
+  { src: "/images/tile-cleanup.svg", key: "cleanup", speed: -700 },
+  { src: "/images/tile-groceries.svg", key: "groceries", speed: -950 },
+  { src: "/images/tile-tutoring.svg", key: "tutoring", speed: -1050 },
+  { src: "/images/tile-planting.svg", key: "planting", speed: -1250 },
 ];

@@ -2,9 +2,11 @@ import { useEffect, useRef, useState } from "react";
 import { useToast } from "../context/ToastContext.jsx";
 import { dayKey, formatDate, weatherInfo } from "../utils/helpers.js";
 import { downloadIcs, googleCalendarUrl } from "../utils/calendar.js";
+import { useI18n } from "../context/LanguageContext.jsx";
 
 function CalendarMenu({ ev }) {
   const toast = useToast();
+  const { t } = useI18n();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -24,7 +26,7 @@ function CalendarMenu({ ev }) {
   const download = () => {
     downloadIcs(ev);
     setOpen(false);
-    toast("Calendar file downloaded 📅");
+    toast(t("calendar.downloaded"));
   };
 
   return (
@@ -32,7 +34,7 @@ function CalendarMenu({ ev }) {
       <button
         className="btn btn-sm btn-ghost"
         onClick={() => setOpen((o) => !o)}
-        title="Add to calendar"
+        title={t("calendar.add")}
         aria-haspopup="menu"
         aria-expanded={open}
       >
@@ -41,9 +43,9 @@ function CalendarMenu({ ev }) {
       {open && (
         <div className="cal-menu-list" role="menu">
           <a role="menuitem" href={googleCalendarUrl(ev)} target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>
-            Google Calendar
+            {t("calendar.google")}
           </a>
-          <button type="button" role="menuitem" onClick={download}>Apple / Outlook (.ics)</button>
+          <button type="button" role="menuitem" onClick={download}>{t("calendar.ics")}</button>
         </div>
       )}
     </div>
@@ -51,8 +53,10 @@ function CalendarMenu({ ev }) {
 }
 
 function WeatherBadge({ weather }) {
+  const { t } = useI18n();
   if (!weather) return null;
-  const [icon, label] = weatherInfo(weather.code);
+  const [icon, labelKey] = weatherInfo(weather.code);
+  const label = t(labelKey);
   return (
     <span className={"weather" + (weather.rain >= 60 ? " warn" : "")}>
       {icon} {label} · {weather.tmax}°C · ☔ {weather.rain}%
@@ -62,6 +66,7 @@ function WeatherBadge({ weather }) {
 
 function EventCard({ ev, weather, onJoin, onReport }) {
   const toast = useToast();
+  const { t } = useI18n();
 
   // Web Share API, falling back to the Clipboard API
   const share = async () => {
@@ -72,35 +77,35 @@ function EventCard({ ev, weather, onJoin, onReport }) {
         return;
       }
       await navigator.clipboard.writeText(text);
-      toast("Event details copied to clipboard 📋");
+      toast(t("events.copied"));
     } catch (e) {
-      if (e.name !== "AbortError") toast("Sharing is not supported.");
+      if (e.name !== "AbortError") toast(t("events.shareUnsupported"));
     }
   };
 
   return (
     <article className="card event">
       <div className="card-top">
-        <span className="tag">📅 Event</span>
+        <span className="tag">{t("events.tag")}</span>
         <span>📍 {ev.place}</span>
       </div>
       <h3>{ev.title}</h3>
       <p>{ev.description}</p>
       <span className="meta">🕒 {formatDate(ev.startsAt)}</span>
       <span className="meta">
-        Organized by <a href={`#/user/${ev.organizer.id}`} className="author-link">{ev.organizer.name}</a>
+        {t("events.organizedBy")} <a href={`#/user/${ev.organizer.id}`} className="author-link">{ev.organizer.name}</a>
       </span>
       <WeatherBadge weather={weather} />
       <div className="card-foot">
-        <span className="participants">👥 {ev.participants} going</span>
+        <span className="participants">{t("events.going", { n: ev.participants })}</span>
         <div className="actions">
-          <button className="btn btn-sm btn-ghost" onClick={share} title="Share">🔗</button>
+          <button className="btn btn-sm btn-ghost" onClick={share} title={t("events.share")}>🔗</button>
           <CalendarMenu ev={ev} />
           {!ev.isMine && (
-            <button className="btn btn-sm btn-ghost" onClick={() => onReport("event", ev.id, ev.title)} title="Report">🚩</button>
+            <button className="btn btn-sm btn-ghost" onClick={() => onReport("event", ev.id, ev.title)} title={t("common.report")}>🚩</button>
           )}
           <button className={"btn btn-sm " + (ev.joinedByMe ? "btn-done" : "btn-primary")} onClick={() => onJoin(ev)}>
-            {ev.joinedByMe ? "✓ You're going" : "Join"}
+            {ev.joinedByMe ? t("events.youreGoing") : t("events.join")}
           </button>
         </div>
       </div>
@@ -109,14 +114,15 @@ function EventCard({ ev, weather, onJoin, onReport }) {
 }
 
 export default function EventsSection({ events, weather, onJoin, onCreate, onReport }) {
+  const { t } = useI18n();
   return (
     <section id="events" className="section section-alt">
       <div className="container">
         <div className="section-head">
-          <h2 className="section-title">Neighborhood events</h2>
-          <button className="btn btn-primary" onClick={onCreate}>+ Organize an Event</button>
+          <h2 className="section-title">{t("events.title")}</h2>
+          <button className="btn btn-primary" onClick={onCreate}>{t("events.create")}</button>
         </div>
-        <p className="section-sub">Live weather forecasts from Open-Meteo.</p>
+        <p className="section-sub">{t("events.weather")}</p>
         <div className="grid">
           {events.length ? (
             events.map((ev) => (
@@ -129,7 +135,7 @@ export default function EventsSection({ events, weather, onJoin, onCreate, onRep
               />
             ))
           ) : (
-            <p className="empty">No upcoming events. Be the first to organize one!</p>
+            <p className="empty">{t("events.empty")}</p>
           )}
         </div>
       </div>

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import useCountUp from "../hooks/useCountUp.js";
 import { HERO_MAIN, HERO_TILES } from "../data/heroImages.js";
+import { useI18n } from "../context/LanguageContext.jsx";
 
 function Stat({ value, label }) {
   const v = useCountUp(value);
@@ -42,40 +43,39 @@ function useScrollProgress(ref) {
 }
 
 export default function Hero({ loc, onLocate, stats, user, onSignup }) {
+  const { t } = useI18n();
   const sectionRef = useRef(null);
   useScrollProgress(sectionRef);
 
   const status =
     loc.status === "loading"
-      ? "📡 Getting your location…"
+      ? t("hero.locating")
       : loc.status === "ready"
-        ? loc.denied
-          ? `⚠️ No location access, showing ${loc.name}`
-          : `✓ Your neighborhood: ${loc.name}`
+        ? t(loc.denied ? "hero.denied" : "hero.yours", { name: loc.name })
         : "";
 
   return (
     <>
-      <section className="phero" ref={sectionRef} aria-label="Welcome to supportTown">
+      <section className="phero" ref={sectionRef} aria-label={t("hero.aria")}>
         <div className="phero-stage">
           <div className="phero-frame">
-            <img className="phero-img" src={HERO_MAIN.src} alt={HERO_MAIN.alt} />
+            <img className="phero-img" src={HERO_MAIN.src} alt={t(HERO_MAIN.alt)} />
             <div className="phero-shade" />
             <div className="phero-content">
-              <span className="badge badge-light">Neighborhood solidarity network</span>
+              <span className="badge badge-light">{t("hero.badge")}</span>
               <h1>
-                Know your neighbors,<br />
-                <span className="highlight">strengthen your neighborhood.</span>
+                {t("hero.title1")}<br />
+                <span className="highlight">{t("hero.title2")}</span>
               </h1>
-              <p className="slogan">“Neighborliness starts again: help is one click away, support is one step closer.”</p>
+              <p className="slogan">{t("hero.slogan")}</p>
               <div className="hero-actions">
                 <button className="btn btn-primary" onClick={onLocate} disabled={loc.status === "loading"}>
-                  📍 Show My Neighborhood
+                  {t("hero.locate")}
                 </button>
                 {user ? (
-                  <a href="#posts" className="btn btn-light">Offer Help</a>
+                  <a href="#posts" className="btn btn-light">{t("hero.offer")}</a>
                 ) : (
-                  <button className="btn btn-light" onClick={onSignup}>Join supportTown</button>
+                  <button className="btn btn-light" onClick={onSignup}>{t("hero.join")}</button>
                 )}
               </div>
               <p className="loc-status">{status}</p>
@@ -84,24 +84,22 @@ export default function Hero({ loc, onLocate, stats, user, onSignup }) {
 
           {HERO_TILES.map((tile, i) => (
             <figure key={tile.src} className={`phero-tile tile-${i + 1}`} style={{ "--speed": tile.speed }}>
-              <img src={tile.src} alt={tile.alt} loading="lazy" />
-              <figcaption>{tile.caption}</figcaption>
+              <img src={tile.src} alt={t(`img.${tile.key}.alt`)} loading="lazy" />
+              <figcaption>{t(`img.${tile.key}.caption`)}</figcaption>
             </figure>
           ))}
 
-          <div className="phero-scroll" aria-hidden="true">Scroll <span>↓</span></div>
+          <div className="phero-scroll" aria-hidden="true">{t("hero.scroll")} <span>↓</span></div>
         </div>
       </section>
 
       <section className="stats-band">
         <div className="container">
-          <p className="stats-intro">
-            supportTown connects you with the neighbors around you. Not through chatting, but by doing things together.
-          </p>
+          <p className="stats-intro">{t("hero.intro")}</p>
           <div className="stats-row">
-            <Stat value={stats.members} label="Members" />
-            <Stat value={stats.helped} label="Needs fulfilled" />
-            <Stat value={stats.events} label="Upcoming events" />
+            <Stat value={stats.members} label={t("hero.members")} />
+            <Stat value={stats.helped} label={t("hero.helped")} />
+            <Stat value={stats.events} label={t("hero.events")} />
           </div>
         </div>
       </section>

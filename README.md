@@ -59,6 +59,7 @@ Log in as two different users in two browsers (or a normal + private window) to 
 
 - **Accounts:** sign up, log in, log out, profile page with bio, neighborhood, "member since", neighbors helped
 - **Needs & ideas:** members publish needs ("I need help") or ideas; filter, search, sort by distance
+- **Languages:** English, Türkçe and Bosanski (🌐 in the navbar); the choice is remembered, dates follow the language. Texts live in `src/i18n`
 - **Photos:** a post can have one photo (JPEG/PNG/WebP, resized in the browser, max 1.5 MB); files are kept in `server/data/photos`
 - **Helping:** "I can help" → status *in progress* → owner marks *resolved*; ideas can be supported 👍
 - **Admin panel** (`#/admin`): review reports, hide/unhide posts and events, suspend/unsuspend members

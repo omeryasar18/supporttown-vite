@@ -1,34 +1,24 @@
 // Fallback center when location access is unavailable: Ilidža, Sarajevo
 export const DEFAULT_LOC = { lat: 43.8297, lng: 18.3107 };
-export const DEFAULT_LABEL = "Ilidža, Sarajevo (default location)";
 
-// Must match CATEGORY_KEYS in server/constants.js
+// Must match CATEGORY_KEYS in server/constants.js. Labels: "cat.<key>" in src/i18n
 export const CATEGORIES = {
-  groceries: { label: "Groceries", icon: "🛒" },
-  tutoring: { label: "Tutoring", icon: "📚" },
-  items: { label: "Items", icon: "📦" },
-  environment: { label: "Environment", icon: "🌱" },
-  community: { label: "Community", icon: "🏘️" },
-  other: { label: "Other", icon: "🤝" },
+  groceries: { icon: "🛒" },
+  tutoring: { icon: "📚" },
+  items: { icon: "📦" },
+  environment: { icon: "🌱" },
+  community: { icon: "🏘️" },
+  other: { icon: "🤝" },
 };
 
+// Labels: "type.need", "type.needs", ... in src/i18n
 export const POST_TYPES = {
-  need: { label: "Need", plural: "Needs", icon: "🙋" },
-  idea: { label: "Idea", plural: "Ideas", icon: "💡" },
+  need: { icon: "🙋" },
+  idea: { icon: "💡" },
 };
 
-// Explanations for the anti-fraud flags the server attaches to messages
-export const FLAG_LABELS = {
-  payment_request: "asks for money, a deposit or a payment app",
-  financial_details: "contains bank or card details",
-  external_link: "contains a link",
-  off_platform: "asks to continue the chat on another app",
-};
+// Anti-fraud flags the server attaches to messages. Explanations: "flag.<key>" in src/i18n
+export const FLAG_KEYS = ["payment_request", "financial_details", "external_link", "off_platform"];
 
-export const REPORT_REASONS = {
-  scam: "Scam or fraud (asking for money, bank details…)",
-  spam: "Spam or advertising",
-  harassment: "Harassment or threats",
-  inappropriate: "Inappropriate content",
-  other: "Something else",
-};
+// Must match REASONS in server/routes/reports.js. Labels: "report.reason.<key>" in src/i18n
+export const REPORT_REASONS = ["scam", "spam", "harassment", "inappropriate", "other"];
