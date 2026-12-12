@@ -11,6 +11,7 @@ import eventRoutes from "./routes/events.js";
 import messageRoutes from "./routes/messages.js";
 import userRoutes from "./routes/users.js";
 import reportRoutes from "./routes/reports.js";
+import adminRoutes from "./routes/admin.js";
 
 const DIST_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
 
@@ -22,6 +23,7 @@ export function createApp(db) {
   messageRoutes(router, db);
   userRoutes(router, db);
   reportRoutes(router, db);
+  adminRoutes(router, db);
 
   router.get("/api/stats", () => ({
     members: db.prepare("SELECT COUNT(*) AS n FROM users WHERE is_suspended = 0").get().n,

@@ -52,6 +52,12 @@ export function requireUser(req) {
   return req.user;
 }
 
+export function requireAdmin(req) {
+  const user = requireUser(req);
+  if (user.role !== "admin") throw new HttpError(403, "Administrator access required.");
+  return user;
+}
+
 export const publicUser = (u) => ({
   id: u.id,
   name: u.name,
@@ -61,4 +67,4 @@ export const publicUser = (u) => ({
   isNew: isNewAccount(u),
 });
 
-export const selfUser = (u) => ({ ...publicUser(u), email: u.email });
+export const selfUser = (u) => ({ ...publicUser(u), email: u.email, role: u.role });

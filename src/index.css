@@ -354,3 +354,22 @@ form .radio input { width: auto; margin: 0; }
 .cal-menu-list { position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 20; display: grid; min-width: 190px; padding: 6px; background: var(--card); border: 1px solid var(--border); border-radius: 12px; box-shadow: var(--shadow); }
 .cal-menu-list a, .cal-menu-list button { display: block; width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: none; color: var(--text); font: inherit; font-size: .9rem; text-align: left; cursor: pointer; }
 .cal-menu-list a:hover, .cal-menu-list button:hover, .cal-menu-list a:focus-visible, .cal-menu-list button:focus-visible { background: var(--green-soft); }
+
+/* Admin panel */
+.admin-page { max-width: 1000px; }
+.admin-heading { display: flex; justify-content: space-between; align-items: center; gap: 16px; margin-bottom: 24px; }
+.admin-heading h1 { margin: 0; }
+.eyebrow { color: var(--green); font-size: .78rem; font-weight: 700; letter-spacing: .08em; margin: 0 0 4px; }
+.admin-summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+.admin-summary article { display: grid; gap: 4px; background: var(--card); border-radius: 14px; padding: 18px; box-shadow: var(--shadow); }
+.admin-summary strong { color: var(--green); font-size: 1.65rem; }
+.admin-summary span, .admin-list p { color: var(--muted); font-size: .9rem; }
+.admin-section { margin-top: 32px; }
+.admin-section h2 { margin-bottom: 12px; }
+.admin-list { list-style: none; display: grid; gap: 10px; padding: 0; }
+.admin-list li { display: flex; justify-content: space-between; align-items: center; gap: 16px; background: var(--card); border-radius: 12px; padding: 14px 18px; box-shadow: var(--shadow); }
+.admin-list li > div { min-width: 0; }
+.admin-list p { margin: 4px 0; overflow-wrap: anywhere; }
+.admin-list .pill { margin-left: 0; }
+@media (max-width: 1000px) { .admin-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 720px) { .admin-list li { align-items: flex-start; flex-direction: column; } }
