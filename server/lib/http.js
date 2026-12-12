@@ -16,25 +16,33 @@ export function sendJson(res, status, data) {
 
 const MAX_BODY_BYTES = 20 * 1024;
 
-// Reads a JSON request body (max 20 KB)
-export function readJson(req) {
+// Reads a JSON request body (max 20 KB unless the route allows more, e.g. for photos)
+export function readJson(req, { maxBytes = MAX_BODY_BYTES } = {}) {
   return new Promise((resolve, reject) => {
     if (!(req.headers["content-type"] || "").includes("application/json")) {
       reject(new HttpError(415, "Expected a JSON body."));
       return;
     }
     let size = 0;
+    let tooLarge = false;
     const chunks = [];
     req.on("data", (chunk) => {
       size += chunk.length;
-      if (size > MAX_BODY_BYTES) {
+      if (tooLarge) {
+        // Keep reading a little so the client still gets the 413 answer; give up on huge bodies
+        if (size > maxBytes * 4) req.destroy();
+        return;
+      }
+      if (size > maxBytes) {
+        tooLarge = true;
+        chunks.length = 0;
         reject(new HttpError(413, "Request is too large."));
-        req.destroy();
       } else {
         chunks.push(chunk);
       }
     });
     req.on("end", () => {
+      if (tooLarge) return;
       try {
         const data = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf8")) : {};
         if (!data || typeof data !== "object" || Array.isArray(data)) throw new Error();

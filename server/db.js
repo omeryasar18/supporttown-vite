@@ -48,6 +48,7 @@ CREATE TABLE IF NOT EXISTS posts (
   lng        REAL    NOT NULL,
   status     TEXT    NOT NULL DEFAULT 'open' CHECK (status IN ('open', 'in_progress', 'resolved')),
   helper_id  INTEGER REFERENCES users(id) ON DELETE SET NULL,
+  photo      TEXT,
   is_hidden  INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL
 );
@@ -122,6 +123,7 @@ export function openDb(file = DB_FILE) {
   // Databases created before the admin panel: add the new columns
   addColumnIfMissing(db, "users", "role", "TEXT NOT NULL DEFAULT 'member' CHECK (role IN ('member', 'admin'))");
   addColumnIfMissing(db, "reports", "resolved_at", "INTEGER");
+  addColumnIfMissing(db, "posts", "photo", "TEXT");
   if (db.prepare("SELECT COUNT(*) AS n FROM users").get().n === 0) seed(db);
   promoteAdmin(db, process.env.ADMIN_EMAIL);
   return db;

@@ -22,6 +22,11 @@ export default function PostCard({ post, distance, actions }) {
         <span className="tag">{POST_TYPES[post.type].icon} {POST_TYPES[post.type].label} · {cat.icon} {cat.label}</span>
         {distance != null && <span>📍 {formatDistance(distance)}</span>}
       </div>
+      {post.photoUrl && (
+        <a href={post.photoUrl} target="_blank" rel="noopener noreferrer" className="post-photo" title="Open full size">
+          <img src={post.photoUrl} alt={`Photo for “${post.title}”`} loading="lazy" />
+        </a>
+      )}
       <h3>{post.title}</h3>
       <p>{post.body}</p>
 

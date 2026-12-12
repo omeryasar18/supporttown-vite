@@ -1,5 +1,43 @@
 import { useState } from "react";
 import { CATEGORIES, POST_TYPES } from "../data/constants.js";
+import { PHOTO_ACCEPT, prepareImage } from "../utils/image.js";
+
+function PhotoPicker({ photo, onChange, onError }) {
+  const [busy, setBusy] = useState(false);
+
+  const pick = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = ""; // allow choosing the same file again
+    if (!file) return;
+    setBusy(true);
+    onError("");
+    try {
+      onChange(await prepareImage(file));
+    } catch (err) {
+      onError(err.message);
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="photo-field">
+      <span>Photo <span className="optional">(optional)</span></span>
+      {photo ? (
+        <div className="photo-preview">
+          <img src={photo} alt="Selected photo preview" />
+          <button type="button" className="btn btn-sm btn-ghost" onClick={() => onChange(null)}>Remove photo</button>
+        </div>
+      ) : (
+        <label className="photo-drop">
+          <input type="file" accept={PHOTO_ACCEPT} onChange={pick} disabled={busy} />
+          <span>{busy ? "Preparing photo…" : "📷 Add a photo"}</span>
+          <small className="hint">JPEG, PNG or WebP · location data is removed</small>
+        </label>
+      )}
+    </div>
+  );
+}
 
 export default function PostForm({ initialType = "need", onSubmit }) {
   const [form, setForm] = useState({
@@ -7,6 +45,7 @@ export default function PostForm({ initialType = "need", onSubmit }) {
     category: initialType === "idea" ? "community" : "groceries",
     title: "",
     body: "",
+    photo: null,
   });
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -73,6 +112,7 @@ export default function PostForm({ initialType = "need", onSubmit }) {
         />
         <small className="hint">{form.body.length}/500</small>
       </label>
+      <PhotoPicker photo={form.photo} onChange={(photo) => setForm((f) => ({ ...f, photo }))} onError={setError} />
       <div className="notice">
         🛡️ Help on supportTown is free: posts can't ask for money or bank details.
         <br />📍 Your post is shown at an approximate location (±150 m).

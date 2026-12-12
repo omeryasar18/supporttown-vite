@@ -3,6 +3,7 @@ import * as v from "../lib/validate.js";
 import { requireUser } from "../auth.js";
 import { assertSafePublicText, isNewAccount, jitter } from "../safety.js";
 import { CATEGORY_KEYS, DAY, DEFAULT_LOC } from "../constants.js";
+import { deletePhoto, MAX_PHOTO_BYTES, photoUrl, savePhoto, servePhoto } from "../photos.js";
 
 const POSTS_PER_DAY = 5;
 
@@ -28,6 +29,7 @@ function formatPost(row, meId) {
     lat: row.lat,
     lng: row.lng,
     status: row.status,
+    photoUrl: photoUrl(row.photo),
     createdAt: row.created_at,
     author: { id: row.user_id, name: row.author_name, isNew: isNewAccount({ created_at: row.author_created_at }) },
     helper: row.helper_id ? { id: row.helper_id, name: row.helper_name } : null,
@@ -59,9 +61,12 @@ export default function postRoutes(router, db) {
 
   router.get("/api/posts", (req) => ({ posts: listPosts(db, req.user?.id ?? 0) }));
 
+  router.get("/api/photos/:name", (req, res) => servePhoto(res, req.params.name));
+
   router.post("/api/posts", async (req, res) => {
     const user = requireUser(req);
-    const body = await readJson(req);
+    // Base64 makes the photo about 4/3 larger, plus room for the text fields
+    const body = await readJson(req, { maxBytes: Math.ceil(MAX_PHOTO_BYTES * 4 / 3) + 20 * 1024 });
 
     const type = v.oneOf(body.type, "post type", ["need", "idea"]);
     const category = v.oneOf(body.category, "category", CATEGORY_KEYS);
@@ -73,9 +78,16 @@ export default function postRoutes(router, db) {
     if (today >= POSTS_PER_DAY) throw new HttpError(429, `You can publish up to ${POSTS_PER_DAY} posts per day.`);
 
     const { lat, lng } = jitter(v.coords(body.lat, body.lng, DEFAULT_LOC));
-    const { lastInsertRowid } = db
-      .prepare("INSERT INTO posts (user_id, type, category, title, body, lat, lng, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
-      .run(user.id, type, category, title, text, lat, lng, Date.now());
+    const photo = body.photo ? savePhoto(body.photo) : null; // saved only after all other checks passed
+    let lastInsertRowid;
+    try {
+      ({ lastInsertRowid } = db
+        .prepare("INSERT INTO posts (user_id, type, category, title, body, lat, lng, photo, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)")
+        .run(user.id, type, category, title, text, lat, lng, photo, Date.now()));
+    } catch (error) {
+      deletePhoto(photo);
+      throw error;
+    }
 
     res.statusCode = 201;
     return { post: getPost(Number(lastInsertRowid), user.id) };
@@ -127,6 +139,7 @@ export default function postRoutes(router, db) {
     const post = getRow(req.params.id);
     if (post.user_id !== user.id) throw new HttpError(403, "You can only delete your own posts.");
     db.prepare("DELETE FROM posts WHERE id = ?").run(post.id);
+    deletePhoto(post.photo);
     return { ok: true };
   });
 }
